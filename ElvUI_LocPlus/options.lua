@@ -87,7 +87,7 @@ local function Options()
 	E.Options.args.locplus = {
 		order = 9000,
 		type = 'group',
-		name = LP.Title,
+		name = "|cff1784d1E|cff3399d1l|cff4daed1v|cff66c3d1U|cff80d8d1I|r |cffffffffLocation Plus|r",
 		childGroups = "tab",
 		args = {
 			name = {
