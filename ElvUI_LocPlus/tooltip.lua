@@ -3,193 +3,101 @@ local LP = E:GetModule('LocationPlus')
 
 local Tourist = LibStub('LibTourist-3.0')
 
-local format, tonumber, pairs = string.format, tonumber, pairs
+local format, tonumber = string.format, tonumber
 
 local GetBindLocation = GetBindLocation
+local GetCurrencyListInfo = GetCurrencyListInfo
 local GetCurrencyListSize = GetCurrencyListSize
+local GetZonePVPInfo = GetZonePVPInfo
+local GetNumSkillLines = GetNumSkillLines
+local GetSkillLineInfo = GetSkillLineInfo
+local IsInInstance = IsInInstance
 local UnitLevel = UnitLevel
-local GameTooltip = _G['GameTooltip']
 
-local PLAYER, UNKNOWN, TRADE_SKILLS, TOKENS, BUG_CATEGORY3 = PLAYER, UNKNOWN, TRADE_SKILLS, TOKENS, BUG_CATEGORY3
-local LEVEL_RANGE, STATUS, HOME, CONTINENT, PVP, RAID = LEVEL_RANGE, STATUS, HOME, CONTINENT, PVP, RAID
+local GameTooltip = GameTooltip
+local selectioncolor = selectioncolor
 
--- GLOBALS: selectioncolor, continent, continentID
+local PLAYER, UNKNOWN, TRADE_SKILLS, TOKENS, DUNGEONS = PLAYER, UNKNOWN, TRADE_SKILLS, TOKENS, BUG_CATEGORY3
+local PROFESSIONS_FISHING, LEVEL_RANGE, STATUS, HOME, CONTINENT, PVP, RAID = GetSpellInfo(7620), LEVEL_RANGE, STATUS, HOME, CONTINENT, PVP, RAID
+local SANCTUARY_TERRITORY, ARENA, FRIENDLY, HOSTILE, CONTESTED_TERRITORY, COMBAT, AGGRO_WARNING_IN_INSTANCE = SANCTUARY_TERRITORY, ARENA, FRIENDLY, HOSTILE, CONTESTED_TERRITORY, COMBAT, AGGRO_WARNING_IN_INSTANCE
+local SECONDARY_SKILLS = SECONDARY_SKILLS
 
 -- Icons on Location Panel
-local FISH_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\fish.tga:24:24|t"
-local LEVEL_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\levelup.tga:24:24|t"
-
---------------------
--- Currency Table --
---------------------
-local currency = {
-	395,	-- Justice Points
-	396,	-- Valor Points
-	777,	-- Timeless Coins
-	697,	-- Elder Charm of Good Fortune
-	738,	-- Lesser Charm of Good Fortune
-	390,	-- Conquest Points
-	392,	-- Honor Points
-	515,	-- Darkmoon Prize Ticket
-	402,	-- Ironpaw Token
-	776,	-- Warforged Seal
-
-	-- WoD
-	--824,	-- Garrison Resources
-	--823,	-- Apexis Crystal (for gear, like the valors)
-	--994,	-- Seal of Tempered Fate (Raid loot roll)
-	--980,	-- Dingy Iron Coins (rogue only, from pickpocketing)
-	--944,	-- Artifact Fragment (PvP)
-	--1101,	-- Oil
-	--1129,	-- Seal of Inevitable Fate
-	--821,	-- Draenor Clans Archaeology Fragment
-	--828,	-- Ogre Archaeology Fragment
-	--829,	-- Arakkoa Archaeology Fragment
-	--1166, -- Timewarped Badge (6.22)
-	--1191,	-- Valor Points (6.23)
-
-	-- Legion
-	--1226,	-- Nethershard (Invasion scenarios)
-	--1172,	-- Highborne Archaeology Fragment
-	--1173,	-- Highmountain Tauren Archaeology Fragment
-	--1155,	-- Ancient Mana
-	--1220,	-- Order Resources
-	--1275,	-- Curious Coin (Buy stuff :P)
-	--1226,	-- Nethershard (Invasion scenarios)
-	--1273,	-- Seal of Broken Fate (Raid)
-	--1154,	-- Shadowy Coins
-	--1149,	-- Sightless Eye (PvP)
-	--1268,	-- Timeworn Artifact (Honor Points?)
-	--1299,	-- Brawler's Gold
-	--1314,	-- Lingering Soul Fragment (Good luck with this one :D)
-	--1342,	-- Legionfall War Supplies (Construction at the Broken Shore)
-	--1355,	-- Felessence (Craft Legentary items)
-	--1356,	-- Echoes of Battle (PvP Gear)
-	--1357,	-- Echoes of Domination (Elite PvP Gear)
-	--1416,	-- Coins of Air
-	--1506,	-- Argus Waystone
-	--1508,	-- Veiled Argunite
-	--1533,	-- Wakening Essence
-
-	-- BfA
-	--1560, -- War Resources
-	--1580,	-- Seal of Wartorn Fate
-	--1587,	-- War Supplies
-	--1710,	-- Seafarer's Dubloon
-	--1718,	-- Titan Residuum
-	--1719,	-- Corrupted Memento
-	--1721,	-- Prismatic Manapearl
-	--1755,	-- Coalescing Visions
-	--1803,	-- Echoes of Ny'alotha
-
-	-- Shadowlands
-	--1751,	-- Freed Soul
-	--1754,	-- Argent Commendation
-	--1767, -- Stygia
-	--1810,	-- Willing Soul
-	--1813,	-- Reservoir Anima
-	--1816, -- Sinstone Fragments
-	--1820,	-- Infused Ruby
-	--1822,	-- Renown
-	--1828, -- Soul Ash
-	--1906,	-- Sould Cinders
-	--1885, -- Grateful Offering
-	--1792,	-- Honor
-	--1602,	-- New Conquest Points
-	--1191,	-- Valor
-	--1977,	-- Stygian Ember
-	--1904,	-- Tower Knowledge
-	--1931,	-- Cataloged Research
-	--1979,	-- Cyphers of the First Ones
-	--2009,	-- Cosmic Flux
-
-	-- Dragonflight
-	-- 1191,	-- Valor
-	-- 1602,	-- New Conquest Points
-	-- 1792,	-- Honor
-	-- 2123,	-- Bloody Tokens
-	-- 2003,	-- Dragon Isles Supplies
-	-- 2118,	-- Elemental Overflow
-	-- 2122,	-- Storm Sigil
-	-- 2245,	-- Flightstones
-	-- 2594,	-- Paracasual Flakes
-	-- 2650,	-- Emerald Dewdrop
-	-- 2706,	-- Whelping's Dreaming Crest
-	-- 2707,	-- Drake's Dreaming Crest
-	-- 2708,	-- Wyrm's Dreaming Crest
-	-- 2709,	-- Aspect's Dreaming Crest
-	-- 2657,	-- Mysterious Fragment
-}
-
---[[if E.myfaction == 'Alliance' then
-	tinsert(currency, 1717)
-elseif E.myfaction == 'Horde' then
-	tinsert(currency, 1716)
-end]]
+local FISH_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\fish.tga:14:14|t"
+local LEVEL_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\levelup.tga:14:14|t"
 
 -----------------------
 -- Tooltip functions --
 -----------------------
 
+-- Colors
+local C = {
+	white	= "|cffffffff",
+	green	= "|cff1eff00",
+	blue	= "|cff0070dd",
+	orange	= "|cffff8000",
+	red		= "|cffff0000",
+	yellow	= "|cffffff00",
+	gold	= "|cffffd700",
+	purple	= "|cff9999ff",
+}
+
+-- PvP/Raid filter
+local pvpLabel = C.red .. PVP .. "|r"
+local raidLabel = C.green .. RAID .. "|r"
+
+local function PvPorRaidFilter(zone)
+	if Tourist:IsArena(zone) or Tourist:IsBattleground(zone) then
+		if E.db.locplus.tthidepvp then return nil end
+		return pvpLabel
+	end
+
+	if Tourist:GetInstanceGroupSize(zone) >= 10 then
+		if E.db.locplus.tthideraid then return nil end
+		return raidLabel
+	end
+
+	return ""
+end
+
 -- Dungeon coords
 local function GetDungeonCoords(zone)
 	local z, x, y = "", 0, 0
-	local dcoords
+	local dungeonCoords
 
 	if Tourist:IsInstance(zone) then
 		z, x, y = Tourist:GetEntrancePortalLocation(zone)
 	end
 
 	if z == nil then
-		dcoords = ""
+		dungeonCoords = ""
 	elseif E.db.locplus.ttcoords then
 		x = tonumber(E:Round(x*100, 0))
 		y = tonumber(E:Round(y*100, 0))
-		dcoords = format(" |cffffffff(%d, %d)|r", x, y)
+		dungeonCoords = format("%s(%d, %d)|r", C.white, x, y)
 	else
-		dcoords = ""
+		dungeonCoords = ""
 	end
 
-	return dcoords
-end
-
--- PvP/Raid filter
-local function PvPorRaidFilter(zone)
-	local isPvP, isRaid
-
-	isPvP = nil
-	isRaid = nil
-
-	if(not E.Classic and Tourist:IsArena(zone) or Tourist:IsBattleground(zone)) then
-		if E.db.locplus.tthidepvp then
-			return
-		end
-		isPvP = true
-	end
-
-	if(not isPvP and Tourist:GetInstanceGroupSize(zone) >= 10) then
-		if E.db.locplus.tthideraid then
-			return
-		end
-		isRaid = true
-	end
-
-	return (isPvP and "|cffff0000 "..PVP.."|r" or "")..(isRaid and "|cffff4400 "..RAID.."|r" or "")
+	return dungeonCoords
 end
 
 -- Recommended zones
-local function GetRecomZones(zone)
+local function GetRecommendedZones(zone)
+	local pvpRaidFilter = PvPorRaidFilter(zone)
+	if pvpRaidFilter == nil then return end
+
 	local low, high = Tourist:GetLevel(zone)
 	local r, g, b = Tourist:GetLevelColor(zone)
-	local zContinent = Tourist:GetContinent(zone)
+	local continent = Tourist:GetContinent(zone)
 
-	if PvPorRaidFilter(zone) == nil then return end
+	local levelColor = E:RGBToHex(r, g, b)
+	local levelRange = (low == high) and low or (low .. "-" .. high)
 
-	GameTooltip:AddDoubleLine(
-	"|cffffffff"..zone
-	..PvPorRaidFilter(zone) or "",
-	format("|cff%02xff00%s|r", continent == zContinent and 0 or 255, zContinent)
-	..(" |cff%02x%02x%02x%s|r"):format(r *255, g *255, b *255,(low == high and low or ("%d-%d"):format(low, high))))
+	local leftSide = C.white .. zone .. " " .. pvpRaidFilter
+	local rightSide = C.orange .. continent .. "|r " .. levelColor .. levelRange .. "|r"
+
+	GameTooltip:AddDoubleLine(leftSide, rightSide)
 end
 
 -- Dungeons in the zone
@@ -200,75 +108,84 @@ local function GetZoneDungeons(dungeon)
 	local altGroupSize = Tourist:GetInstanceAltGroupSize(dungeon)
 	local groupSizeStyle = (groupSize > 0 and format("|cFFFFFF00|r (%d", groupSize) or "")
 	local altGroupSizeStyle = (altGroupSize > 0 and format("|cFFFFFF00|r/%d", altGroupSize) or "")
-	local name = dungeon
+	local dungeonCoords = GetDungeonCoords(dungeon)
+	local pvpRaidFilter = PvPorRaidFilter(dungeon)
 
-	if PvPorRaidFilter(dungeon) == nil then return end
+	if pvpRaidFilter == nil then return end
 
-	GameTooltip:AddDoubleLine(
-	"|cffffffff"..name
-	..(groupSizeStyle or "")
-	..(altGroupSizeStyle or "").."-"..PLAYER..") "
-	..GetDungeonCoords(dungeon)
-	..PvPorRaidFilter(dungeon) or "",
-	("|cff%02x%02x%02x%s|r"):format(r *255, g *255, b *255,(low == high and low or ("%d-%d"):format(low, high))))
+	local levelColor = E:RGBToHex(r, g, b)
+	local levelRange = (low == high) and low or (low .. "-" .. high)
+
+	local leftSide = C.white .. dungeon .. (groupSizeStyle or "") .. (altGroupSizeStyle or "") .. "-" .. PLAYER .. ") " .. dungeonCoords .. " " .. pvpRaidFilter
+	local rightSide = levelColor .. levelRange .. "|r"
+
+	GameTooltip:AddDoubleLine(leftSide, rightSide)
 end
 
 -- Recommended Dungeons
-local function GetRecomDungeons(dungeon)
+local function GetRecommendedDungeons(dungeon)
 	local low, high = Tourist:GetLevel(dungeon)
 	local r, g, b = Tourist:GetLevelColor(dungeon)
-	local instZone = Tourist:GetInstanceZone(dungeon)
-	local name = dungeon
+	local instanceZone = Tourist:GetInstanceZone(dungeon)
+	local dungeonCoords = GetDungeonCoords(dungeon)
+	local pvpRaidFilter = PvPorRaidFilter(dungeon)
 
-	if PvPorRaidFilter(dungeon) == nil then return end
+	if pvpRaidFilter == nil then return end
 
-	if instZone == nil then
-		instZone = ""
+	if instanceZone == nil then
+		instanceZone = ""
 	else
-		instZone = "|cFFFFA500 ("..instZone..")"
+		instanceZone = C.orange .. " ("..instanceZone..")" .. "|r "
 	end
 
-	GameTooltip:AddDoubleLine(
-	"|cffffffff"..name
-	..instZone
-	..GetDungeonCoords(dungeon)
-	..PvPorRaidFilter(dungeon) or "",
-	("|cff%02x%02x%02x%s|r"):format(r *255, g *255, b *255,(low == high and low or ("%d-%d"):format(low, high))))
+	local levelColor = E:RGBToHex(r, g, b)
+	local levelRange = (low == high) and low or (low .. "-" .. high)
+
+	local leftSide = C.white .. dungeon .. instanceZone .. dungeonCoords .. " " .. pvpRaidFilter
+	local rightSide = levelColor .. levelRange .. "|r"
+
+	GameTooltip:AddDoubleLine(leftSide, rightSide)
 end
 
-local function GetTokenInfo(id)
-	local info = C_CurrencyInfo_GetCurrencyInfo(id)
-	if info then
-		return info.name, info.quantity, info.iconFileID, info.maxQuantity
+-- Honor and arena points have no icon of their own in the currency list
+local function GetTokenInfo(index)
+	local name, isHeader, _, _, _, amount, currencyType, icon = GetCurrencyListInfo(index)
+	if not name or isHeader then return end
+
+	if currencyType == 1 then
+		icon = [[|TInterface\PVPFrame\PVP-ArenaPoints-Icon:12:12:1:0|t]]
+	elseif currencyType == 2 then
+		icon = format([[|TInterface\TargetingFrame\UI-PVP-%s:12:12:1:0:64:64:2:38:2:38|t]], E.myfaction == 'Horde' and 'Horde' or 'Alliance')
 	else
-		return
+		icon = format('|T%s:12:12:1:0|t', icon or '')
 	end
+
+	return name, amount, icon
 end
 
 -- Status
 function LP:GetStatus(color)
 	local status = ""
-	local statusText
 	local r, g, b = 1, 1, 0
 	local pvpType = GetZonePVPInfo()
-	local inInstance, _ = IsInInstance()
+	local inInstance = IsInInstance()
 
 	if (pvpType == "sanctuary") then
 		status = SANCTUARY_TERRITORY
 		r, g, b = 0.41, 0.8, 0.94
-	elseif(pvpType == "arena") then
+	elseif (pvpType == "arena") then
 		status = ARENA
 		r, g, b = 1, 0.1, 0.1
-	elseif(pvpType == "friendly") then
+	elseif (pvpType == "friendly") then
 		status = FRIENDLY
 		r, g, b = 0.1, 1, 0.1
-	elseif(pvpType == "hostile") then
+	elseif (pvpType == "hostile") then
 		status = HOSTILE
 		r, g, b = 1, 0.1, 0.1
-	elseif(pvpType == "contested") then
+	elseif (pvpType == "contested") then
 		status = CONTESTED_TERRITORY
 		r, g, b = 1, 0.7, 0.10
-	elseif(pvpType == "combat" ) then
+	elseif (pvpType == "combat") then
 		status = COMBAT
 		r, g, b = 1, 0.1, 0.1
 	elseif inInstance then
@@ -278,7 +195,8 @@ function LP:GetStatus(color)
 		status = CONTESTED_TERRITORY
 	end
 
-	statusText = format("|cff%02x%02x%02x%s|r", r*255, g*255, b*255, status)
+	local statusColor = E:RGBToHex(r, g, b)
+	local statusText = statusColor .. status .. "|r"
 
 	if color then
 		return r, g, b
@@ -288,57 +206,50 @@ function LP:GetStatus(color)
 end
 
 -- Get Fishing Level
-function LP:GetFishingLvl(ontt)
+function LP:GetFishingLevel(onTooltip)
 	local zoneText = GetRealZoneText() or UNKNOWN
 	local minFish, maxFish = Tourist:GetFishingLevel(zoneText)
-    -- print(minFish, maxFish)
 
 	if minFish and maxFish then
-		if ontt then
+		if onTooltip then
 			return minFish, maxFish
 		else
-			if E.db.locplus.showicon then
-				return format(" (%s-%s) ", minFish, maxFish)..FISH_ICON
-			else
-				return format(" (%s-%s) ", minFish, maxFish)
-			end
+			return format(" (%s-%s) ", minFish, maxFish) .. (E.db.locplus.showicon and FISH_ICON or "")
 		end
-	else
+	elseif not onTooltip then
 		return ""
 	end
 end
 
 -- Zone level range
-function LP:GetLevelRange(zoneText, ontt)
-	local zoneText = zoneText or GetRealZoneText() or UNKNOWN
+function LP:GetLevelRange(zoneText, onTooltip)
+	zoneText = zoneText or GetRealZoneText() or UNKNOWN
 	local low, high = Tourist:GetLevel(zoneText)
-	local dlevel
+	local zoneLevel
+
 	if low > 0 and high > 0 then
 		local r, g, b = Tourist:GetLevelColor(zoneText)
-		if low ~= high then
-			dlevel = format("|cff%02x%02x%02x%d-%d|r", r*255, g*255, b*255, low, high) or ""
-		else
-			dlevel = format("|cff%02x%02x%02x%d|r", r*255, g*255, b*255, high) or ""
-		end
+		local levelColor = E:RGBToHex(r, g, b)
+		local levelRange = (low == high) and low or (low .. "-" .. high)
 
-		if ontt then
-			return dlevel
+		zoneLevel = levelColor .. levelRange .. "|r"
+
+		if onTooltip then
+			return zoneLevel
 		else
+			zoneLevel = " (" .. zoneLevel .. ") "
 			if E.db.locplus.showicon then
-				dlevel = format(" (%s) ", dlevel)..LEVEL_ICON
-			else
-				dlevel = format(" (%s) ", dlevel)
+				zoneLevel = zoneLevel .. LEVEL_ICON
 			end
 		end
 	end
 
-	return dlevel or ""
+	return zoneLevel or ""
 end
-
 
 function LP:UpdateTooltip()
 	local zoneText = GetRealZoneText() or UNKNOWN
-	local curPos = (zoneText.." ") or ""
+	local currentPosition = (zoneText.." ") or ""
 
 	GameTooltip:ClearLines()
 
@@ -346,21 +257,36 @@ function LP:UpdateTooltip()
 	GameTooltip:AddDoubleLine(L["Zone : "], zoneText, 1, 1, 1, selectioncolor)
 
 	-- Continent
-	GameTooltip:AddDoubleLine(CONTINENT.." : ", Tourist:GetContinent(zoneText), 1, 1, 1, selectioncolor)
+	local continent = Tourist:GetContinent(zoneText)
+	if continent then
+		GameTooltip:AddDoubleLine(CONTINENT.." : ", continent, 1, 1, 1, selectioncolor)
+	end
 
 	-- Home
-	GameTooltip:AddDoubleLine(HOME.." :", GetBindLocation(), 1, 1, 1, 0.41, 0.8, 0.94)
+	local bindLocation = GetBindLocation()
+	if bindLocation and bindLocation ~= "" then
+		GameTooltip:AddDoubleLine(HOME.." :", bindLocation, 1, 1, 1, 0.41, 0.8, 0.94)
+	end
 
 	-- Status
 	if E.db.locplus.ttst then
-		GameTooltip:AddDoubleLine(STATUS.." :", LP:GetStatus(false), 1, 1, 1)
+		local status = LP:GetStatus(false)
+		GameTooltip:AddDoubleLine(STATUS.." :", status, 1, 1, 1)
 	end
 
     -- Zone level range
 	if E.db.locplus.ttlvl then
-		local checklvl = LP:GetLevelRange(zoneText, true)
-		if checklvl ~= "" then
-			GameTooltip:AddDoubleLine(LEVEL_RANGE.." : ", checklvl, 1, 1, 1)
+		local zoneLevel = LP:GetLevelRange(zoneText, true)
+		if zoneLevel ~= "" then
+			GameTooltip:AddDoubleLine(LEVEL_RANGE.." : ", zoneLevel, 1, 1, 1)
+		end
+	end
+
+	-- Fishing
+	if E.db.locplus.fish then
+		local minFish, maxFish = LP:GetFishingLevel(true)
+		if minFish and maxFish then
+			GameTooltip:AddDoubleLine(PROFESSIONS_FISHING.." : ", format("%s-%s", minFish, maxFish), 1, 1, 1)
 		end
 	end
 
@@ -370,14 +296,14 @@ function LP:UpdateTooltip()
 		GameTooltip:AddLine(L["Recommended Zones :"], selectioncolor)
 
 		for zone in Tourist:IterateRecommendedZones() do
-			GetRecomZones(zone)
+			GetRecommendedZones(zone)
 		end
 	end
 
 	-- Instances in the zone
-	if E.db.locplus.ttinst and Tourist:DoesZoneHaveInstances(zoneText) and not E.Classic then
+	if E.db.locplus.ttinst and Tourist:DoesZoneHaveInstances(zoneText) then
 		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine(curPos..BUG_CATEGORY3.." :", selectioncolor)
+		GameTooltip:AddLine(currentPosition .. DUNGEONS .. " :", selectioncolor)
 
 		for dungeon in Tourist:IterateZoneInstances(zoneText) do
 			GetZoneDungeons(dungeon)
@@ -391,68 +317,58 @@ function LP:UpdateTooltip()
 		GameTooltip:AddLine(L["Recommended Dungeons :"], selectioncolor)
 
 		for dungeon in Tourist:IterateRecommendedInstances() do
-			GetRecomDungeons(dungeon)
+			GetRecommendedDungeons(dungeon)
 		end
 	end
 
 	-- Currency
-	if E.Retail then
-		local numEntries = GetCurrencyListSize() -- Check for entries to disable the tooltip title when no currency
-		if E.db.locplus.curr and numEntries > 0 then
-			GameTooltip:AddLine(" ")
-			GameTooltip:AddLine(TOKENS.." :", selectioncolor)
-
-			for _, id in pairs(currency) do
-				local name, amount, icon, totalMax = GetTokenInfo(id)
-
-				if(name and amount > 0) then
-					icon = ("|T%s:12:12:1:0|t"):format(icon)
-
-					if id == 1822 then -- Renown "cheat"
-						amount = amount + 1
-						totalMax = totalMax + 1
-					end
-
-					if totalMax == 0 then
-						GameTooltip:AddDoubleLine(icon..format(" %s : ", name), format("%s", amount ), 1, 1, 1, selectioncolor)
-					else
-						GameTooltip:AddDoubleLine(icon..format(" %s : ", name), format("%s / %s", amount, totalMax ), 1, 1, 1, selectioncolor)
-					end
+	if E.db.locplus.curr then
+		local hasTitle
+		for index = 1, GetCurrencyListSize() do
+			local name, amount, icon = GetTokenInfo(index)
+			if name and amount > 0 then
+				if not hasTitle then
+					GameTooltip:AddLine(" ")
+					GameTooltip:AddLine(TOKENS.." :", selectioncolor)
+					hasTitle = true
 				end
+
+				GameTooltip:AddDoubleLine(icon..format(" %s : ", name), amount, 1, 1, 1, selectioncolor)
 			end
 		end
 	end
 
-    if E.db.locplus.prof then
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(TRADE_SKILLS.." :", selectioncolor)
+	-- Professions
+	if E.db.locplus.prof then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine(TRADE_SKILLS.." :", selectioncolor)
 
-        local SecondarySkill = SECONDARY_SKILLS:gsub(":", '')
-        local hasSecondary = false
-        for skillIndex = 1, GetNumSkillLines() do
-            local skillName, isHeader, _, skillRank, _, skillModifier, skillMaxRank, isAbandonable = GetSkillLineInfo(skillIndex)
+		local SecondarySkill = SECONDARY_SKILLS:gsub(":", '')
+		local hasSecondary = false
+		for skillIndex = 1, GetNumSkillLines() do
+			local skillName, isHeader, _, skillRank, _, skillModifier, skillMaxRank, isAbandonable = GetSkillLineInfo(skillIndex)
 
-            if hasSecondary and isHeader then
-                hasSecondary = false
-            end
+			if hasSecondary and isHeader then
+				hasSecondary = false
+			end
 
-            if (skillName and isAbandonable) or hasSecondary then
-                if skillName and (skillRank < skillMaxRank or (not E.db.locplus.profcap)) then
-                    if (skillModifier and skillModifier > 0) then
-                        GameTooltip:AddDoubleLine(format("%s :", skillName), (format("%s |cFF6b8df4+ %s|r / %s", skillRank, skillModifier, skillMaxRank)), 1, 1, 1, selectioncolor)
-                    else
-                        GameTooltip:AddDoubleLine(format("%s :", skillName), (format("%s / %s", skillRank, skillMaxRank)), 1, 1, 1, selectioncolor)
-                    end
-                end
-            end
+			if (skillName and isAbandonable) or hasSecondary then
+				if skillName and (skillRank < skillMaxRank or (not E.db.locplus.profcap)) then
+					if (skillModifier and skillModifier > 0) then
+						GameTooltip:AddDoubleLine(format("%s :", skillName), (format("%s |cFF6b8df4+ %s|r / %s", skillRank, skillModifier, skillMaxRank)), 1, 1, 1, selectioncolor)
+					else
+						GameTooltip:AddDoubleLine(format("%s :", skillName), (format("%s / %s", skillRank, skillMaxRank)), 1, 1, 1, selectioncolor)
+					end
+				end
+			end
 
-            if isHeader then
-                if skillName == SecondarySkill then
-                    hasSecondary = true
-                end
-            end
-        end
-    end
+			if isHeader then
+				if skillName == SecondarySkill then
+					hasSecondary = true
+				end
+			end
+		end
+	end
 
 	-- Hints
 	if E.db.locplus.tt then
