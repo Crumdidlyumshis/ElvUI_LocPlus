@@ -1,13 +1,12 @@
 local E, L, V, P, G = unpack(ElvUI)
 local LP = E:GetModule('LocationPlus')
-local DT = E:GetModule('DataTexts')
+local ACH = E.Libs.ACH
 
-local format, tinsert = string.format, table.insert
+local ipairs = ipairs
+local format, gsub, tinsert = string.format, string.gsub, table.insert
 local OTHER, LEVEL_RANGE, EMBLEM_SYMBOL, STATUS, CURRENCY, TRADE_SKILLS, FILTERS = OTHER, LEVEL_RANGE, EMBLEM_SYMBOL, STATUS, CURRENCY, TRADE_SKILLS, FILTERS
 local PROFESSIONS_FISHING = GetSpellInfo(7620)
 local COLOR, CLASS_COLORS, CUSTOM, COLOR_PICKER = COLOR, CLASS_COLORS, CUSTOM, COLOR_PICKER
-
--- GLOBALS: AceGUIWidgetLSMlists
 
 -- Defaults
 P['locplus'] = {
@@ -107,588 +106,163 @@ do -- the title on top, a label with big centered text
 	end, 1)
 end
 
-local function Options()
-	local title = "|cff1784d1E|cff3399d1l|cff4daed1v|cff66c3d1U|cff80d8d1I|r |cffffffffLocation Plus|r"
+local strataValues = {
+	BACKGROUND = 'BACKGROUND',
+	LOW = 'LOW',
+	MEDIUM = 'MEDIUM',
+	HIGH = 'HIGH',
+	DIALOG = 'DIALOG',
+	TOOLTIP = 'TOOLTIP',
+}
 
-	E.Options.args.locplus = {
-		order = 9000,
-		type = 'group',
-		name = title,
-		childGroups = "tab",
-		args = {
-			title = {
-				order = 1,
-				type = "description",
-				name = title,
-				width = "full",
-				dialogControl = "LocPlus_Title",
-			},
-			version = {
-				order = 2,
-				type = "header",
-				name = format("%s %s", L["Version"], LP.version or ""),
-			},
-			desc = {
-				order = 3,
-				type = "description",
-				name = L["LocationPlus adds a movable player location panel, 2 datatext panels and more"].."\n"..LP.Title..L[" by Benik (EU-Emerald Dream)"].."\n",
-			},
-			toptop = {
-				order = 4,
-				type = "group",
-				name = L["General"],
-				guiInline = true,
-				get = function(info) return E.db.locplus[ info[#info] ] end,
-				set = function(info, value) E.db.locplus[ info[#info] ] = value; end,
-				args = {
-					LoginMsg = {
-						order = 1,
-						name = L["Login Message"],
-						desc = L["Enable/Disable the Login Message"],
-						type = 'toggle',
-						width = "full",
-					},
-					timer = {
-						order = 2,
-						name = L["Update Timer"],
-						desc = L["Adjust coords updates (in seconds) to avoid cpu load. Bigger number = less cpu load. Requires reloadUI."],
-						type = "range",
-						min = 0.05, max = 1, step = 0.05,
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; E:StaticPopup_Show("PRIVATE_RL"); end,
-					},
-					zonetext = {
-						order = 3,
-						name = L["Hide Blizzard Zone Text"],
-						type = 'toggle',
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ToggleBlizZoneText() end,
-					},
-				},
-			},
-			general = {
-				order = 5,
-				type = "group",
-				name = L["Show"],
-				get = function(info) return E.db.locplus[ info[#info] ] end,
-				set = function(info, value) E.db.locplus[ info[#info] ] = value; end,
-				args = {
-					both = {
-						order = 1,
-						name = L["Zone and Subzone"],
-						desc = L["Displays the main zone and the subzone in the location panel"],
-						type = 'toggle',
-						width = "full",
-					},
-					hidecoords = {
-						order = 2,
-						name = L["Hide Coords"],
-						desc = L["Show/Hide the coord frames"],
-						type = 'toggle',
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:HideCoords() end,
-					},
-					hidecoordsInInstance = {
-						order = 3,
-						name = L["Hide Coords in Instance"],
-						type = 'toggle',
-						disabled = function() return E.db.locplus.hidecoords end,
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:HideCoords() end,
-					},
-					dig = {
-						order = 4,
-						name = L["Detailed Coords"],
-						desc = L["Adds 2 digits in the coords"],
-						type = 'toggle',
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:CoordsDigit() end,
-					},
-					displayOther = {
-						order = 5,
-						name = OTHER,
-						type = 'select',
-						desc = L["Show additional info in the Location Panel."],
-						values = displayOtherValues,
-					},
-					showicon = {
-						order = 6,
-						name = EMBLEM_SYMBOL,
-						type = 'toggle',
-						disabled = function() return E.db.locplus.displayOther == 'NONE' end,
-					},
-					spacer = {
-						order = 7,
-						type = 'header',
-						name = '',
-					},
-					visibilityGroup = {
-						order = 20,
-						name = L["Visibility"],
-						type = 'group',
-						guiInline = true,
-						get = function(info) return E.db.locplus[ info[#info] ] end,
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; end,
-						args = {
-							combat = {
-								order = 1,
-								name = L["Combat Hide"],
-								desc = L["Show/Hide all panels when in combat"],
-								type = 'toggle',
-							},
-							mouseover = {
-								order = 2,
-								name = L["Mouse Over"],
-								desc = L["The frame is not shown unless you mouse over the frame."],
-								type = 'toggle',
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:MouseOver() end,
-							},
-							malpha = {
-								order = 3,
-								type = "range",
-								name = L["Alpha"],
-								desc = L["Change the alpha level of the frame."],
-								min = 0, max = 1, step = 0.1,
-								disabled = function() return not E.db.locplus.mouseover end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:MouseOver() end,
-							},
-							visibility = {
-								type = 'input',
-								order = 10,
-								name = L["Visibility State"],
-								desc = L["This works like a macro, you can run different situations to get the panel to show/hide differently.\n Example: '[combat] show;hide'"],
-								width = 'full',
-								multiline = true,
-								get = function() return E.db.locplus.visibility end,
-								set = function(info, value)
-									if value and value:match('[\n\r]') then
-										value = value:gsub('[\n\r]','')
-									end
-									E.db.locplus.visibility = value;
-									LP:UpdateVisibility()
-								end,
-							},
-						},
-					},
-				},
-			},
-			gen_tt = {
-				order = 6,
-				type = "group",
-				name = L["Tooltip"],
-				get = function(info) return E.db.locplus[ info[#info] ] end,
-				set = function(info, value) E.db.locplus[ info[#info] ] = value; end,
-				args = {
-					tt_grp = {
-						order = 1,
-						type = "group",
-						name = L["Tooltip"],
-						guiInline = true,
-						args = {
-							tt = {
-								order = 1,
-								name = L["Show/Hide tooltip"],
-								type = 'toggle',
-							},
-							ttcombathide = {
-								order = 2,
-								name = L["Combat Hide"],
-								desc = L["Hide tooltip while in combat."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							tthint = {
-								order = 3,
-								name = L["Show Hints"],
-								desc = L["Enable/Disable hints on Tooltip."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-						},
-					},
-					tt_options = {
-						order = 2,
-						type = "group",
-						name = L["Show"],
-						guiInline = true,
-						args = {
-							ttst = {
-								order = 1,
-								name = STATUS,
-								desc = L["Enable/Disable status on Tooltip."],
-								type = 'toggle',
-								width = "full",
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							ttlvl = {
-								order = 2,
-								name = LEVEL_RANGE,
-								desc = L["Enable/Disable level range on Tooltip."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							fish = {
-								order = 3,
-								name = L["Area Fishing level"],
-								desc = L["Enable/Disable fishing level on the area."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							spacer2 = {
-								order = 4,
-								type = "description",
-								width = "full",
-								name = "",
-							},
-							ttreczones = {
-								order = 5,
-								name = L["Recommended Zones"],
-								desc = L["Enable/Disable recommended zones on Tooltip."],
-								type = 'toggle',
-								width = "full",
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							ttinst = {
-								order = 6,
-								name = L["Zone Dungeons"],
-								desc = L["Enable/Disable dungeons in the zone, on Tooltip."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							ttrecinst = {
-								order = 7,
-								name = L["Recommended Dungeons"],
-								desc = L["Enable/Disable recommended dungeons on Tooltip."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							ttcoords = {
-								order = 8,
-								name = L["with Entrance Coords"],
-								desc = L["Enable/Disable the coords for area dungeons and recommended dungeon entrances, on Tooltip."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							spacer3 = {
-								order = 9,
-								type = "description",
-								width = "full",
-								name = "",
-							},
-							curr = {
-								order = 10,
-								name = CURRENCY,
-								desc = L["Enable/Disable the currencies, on Tooltip."],
-								type = 'toggle',
-								width = "full",
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							prof = {
-								order = 11,
-								name = TRADE_SKILLS,
-								desc = L["Enable/Disable the professions, on Tooltip."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							profcap = {
-								order = 12,
-								name = L["Hide capped"],
-								desc = L["Hides a profession when the player reaches its highest level."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt or not E.db.locplus.prof end,
-							},
-						},
-					},
-					tt_filters = {
-						order = 3,
-						type = "group",
-						name = FILTERS,
-						guiInline = true,
-						get = function(info) return E.db.locplus[ info[#info] ] end,
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; end,
-						args = {
-							tthideraid = {
-								order = 1,
-								name = L["Hide Raid"],
-								desc = L["Show/Hide raids on recommended dungeons."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-							tthidepvp = {
-								order = 2,
-								name = L["Hide PvP"],
-								desc = L["Show/Hide PvP zones, Arenas and BGs on recommended dungeons and zones."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt end,
-							},
-						},
-					},
-				},
-			},
-			layout = {
-				order = 7,
-				type = "group",
-				name = L["Layout"],
-				childGroups = "tab",
-				args = {
-					lp_lo = {
-						order = 1,
-						type = "group",
-						name = L["Layout"],
-						guiInline = true,
-						get = function(info) return E.db.locplus[ info[#info] ] end,
-						args = {
-							shadow = {
-								order = 1,
-								name = L["Shadows"],
-								desc = L["Enable/Disable layout with shadows."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.noback end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ShadowPanels(); end,
-							},
-							trans = {
-								order = 2,
-								name = L["Transparent"],
-								desc = L["Enable/Disable transparent layout."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.noback end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:UpdateTemplate() end,
-							},
-							noback = {
-								order = 3,
-								name = L["Backdrop"],
-								desc = L["Hides all panels background so you can place them on ElvUI's top or bottom panel."],
-								type = 'toggle',
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:UpdateTemplate(); LP:ShadowPanels(); end,
-							},
-						},
-					},
-					locpanel = {
-						order = 2,
-						type = "group",
-						name = L["Location Panel"],
-						get = function(info) return E.db.locplus[ info[#info] ] end,
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; end,
-						args = {
-							ht = {
-								order = 1,
-								name = L["Larger Location Panel"],
-								desc = L["Adds 6 pixels at the Main Location Panel height."],
-								type = 'toggle',
-								disabled = function() return not E.db.locplus.noback end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ResizePanels() end,
-							},
-							frameStrata = {
-								order = 2,
-								type = "select",
-								name = L["Frame Strata"],
-								values = {
-									["BACKGROUND"] = "BACKGROUND",
-									["LOW"] = "LOW",
-									["MEDIUM"] = "MEDIUM",
-									["HIGH"] = "HIGH",
-									["DIALOG"] = "DIALOG",
-									["TOOLTIP"] = "TOOLTIP",
-								},
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:StrataAndLevel() end,
-							},
-							frameLevel = {
-								order = 3,
-								type = "range",
-								name = L["Frame Level"],
-								min = 2, max = 128, step = 1,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:StrataAndLevel() end,
-							},
-							spacer1 = {
-								order = 4,
-								type = "header",
-								name = "",
-							},
-							lpauto = {
-								order = 5,
-								type = "toggle",
-								name = L["Auto width"],
-								desc = L["Auto resized Location Panel."],
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; E.db.locplus.trunc = false; end,
-							},
-							lpwidth = {
-								order = 6,
-								type = "range",
-								name = L["Width"],
-								desc = L["Adjust the Location Panel Width."],
-								min = 100, max = 300, step = 1,
-								disabled = function() return E.db.locplus.lpauto end,
-							},
-							trunc = {
-								order = 7,
-								type = "toggle",
-								name = L["Truncate text"],
-								desc = L["Truncates the text rather than auto enlarge the location panel when the text is bigger than the panel."],
-								disabled = function() return E.db.locplus.lpauto end,
-							},
-							spacer2 = {
-								order = 8,
-								type = "header",
-								name = "",
-							},
-							customColor = {
-								order = 9,
-								type = "select",
-								name = COLOR,
-								values = {
-									[1] = L["Auto Colorize"],
-									[2] = CLASS_COLORS,
-									[3] = CUSTOM,
-								},
-								get = function(info) return E.db.locplus[ info[#info] ] end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:UpdateTextColor() end,
-							},
-							userColor = {
-								order = 10,
-								type = "color",
-								name = COLOR_PICKER,
-								disabled = function() return E.db.locplus.customColor == 1 or E.db.locplus.customColor == 2 end,
-								get = function(info)
-									local t = E.db.locplus[ info[#info] ]
-									return t.r, t.g, t.b, t.a
-									end,
-								set = function(info, r, g, b)
-									local t = E.db.locplus[ info[#info] ]
-									t.r, t.g, t.b = r, g, b
-									LP:UpdateTextColor()
-								end,
-							},
-						},
-					},
-					coords = {
-						order = 3,
-						type = "group",
-						name = L["Coordinates"],
-						args = {
-							customCoordsColor = {
-								order = 1,
-								type = "select",
-								name = COLOR,
-								values = {
-									[1] = L["Use Custom Location Color"],
-									[2] = CLASS_COLORS,
-									[3] = CUSTOM,
-								},
-								get = function(info) return E.db.locplus[ info[#info] ] end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:CoordsColor() end,
-							},
-							userCoordsColor = {
-								order = 2,
-								type = "color",
-								name = COLOR_PICKER,
-								disabled = function() return E.db.locplus.customCoordsColor == 1 or E.db.locplus.customCoordsColor == 2 end,
-								get = function(info)
-									local t = E.db.locplus[ info[#info] ]
-									return t.r, t.g, t.b, t.a
-									end,
-								set = function(info, r, g, b)
-									local t = E.db.locplus[ info[#info] ]
-									t.r, t.g, t.b = r, g, b
-									LP:CoordsColor()
-								end,
-							},
-							dig = {
-								order = 3,
-								name = L["Detailed Coords"],
-								desc = L["Adds 2 digits in the coords"],
-								type = 'toggle',
-								get = function(info) return E.db.locplus[ info[#info] ] end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:CoordsDigit() end,
-							},
-						},
-					},
-					panels = {
-						order = 4,
-						type = "group",
-						name = L["Size"],
-						args = {
-							dtwidth = {
-								order = 1,
-								type = "range",
-								name = L["DataTexts Width"],
-								desc = L["Adjust the DataTexts Width."],
-								min = 70, max = 200, step = 1,
-								get = function(info) return E.db.locplus[ info[#info] ] end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ResizePanels() end,
-							},
-							dtheight = {
-								order = 2,
-								type = "range",
-								name = L["All Panels Height"],
-								desc = L["Adjust All Panels Height."],
-								min = 10, max = 32, step = 1,
-								get = function(info) return E.db.locplus[ info[#info] ] end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ResizePanels() end,
-							},
-						},
-					},
-					spacingGroup = {
-						order = 5,
-						type = "group",
-						name = L["Spacing"],
-						get = function(info) return E.db.locplus[ info[#info] ] end,
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:UpdateSpacing() end,
-						args = {
-							spacingAuto = {
-								order = 1,
-								type = "toggle",
-								name = L["Auto"],
-							},
-							spacingManual = {
-								order = 2,
-								type = "range",
-								name = L["Manual"],
-								min = 0, max = 200, step = 1,
-								disabled = function() return E.db.locplus.spacingAuto end,
-							},
-						},
-					},
-					font = {
-						order = 6,
-						type = "group",
-						name = L["Fonts"],
-						get = function(info) return E.db.locplus[ info[#info] ] end,
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ChangeFont() LP:ChangeDTFont() end,
-						args = {
-							useDTfont = {
-								order = 1,
-								name = L["Use DataTexts font"],
-								type = 'toggle',
-								width = 'full',
-							},
-							lpfont = {
-								type = "select", dialogControl = 'LSM30_Font',
-								order = 2,
-								name = L["Font"],
-								desc = L["Choose font for the Location and Coords panels."],
-								values = AceGUIWidgetLSMlists.font,
-								disabled = function() return E.db.locplus.useDTfont end,
-							},
-							lpfontsize = {
-								order = 3,
-								name = L["Font Size"],
-								desc = L["Set the font size."],
-								type = "range",
-								min = 6, max = 22, step = 1,
-								disabled = function() return E.db.locplus.useDTfont end,
-							},
-							lpfontflags = {
-								order = 4,
-								name = L["Font Outline"],
-								type = 'select',
-								values = {
-									['NONE'] = L['None'],
-									['OUTLINE'] = 'OUTLINE',
-									['MONOCHROMEOUTLINE'] = 'MONOCROMEOUTLINE',
-									['THICKOUTLINE'] = 'THICKOUTLINE',
-								},
-								disabled = function() return E.db.locplus.useDTfont end,
-							},
-						},
-					},
-				},
-			},
-		},
-	}
+local function InlineGroup(name, order, get, set, disabled)
+	local group = ACH:Group(name, nil, order, nil, get, set, disabled)
+	group.inline = true
+
+	return group
+end
+
+-- saves the setting and calls the functions of the module that apply it
+local function Setter(...)
+	local funcs = {...}
+
+	return function(info, value)
+		E.db.locplus[info[#info]] = value
+
+		for _, func in ipairs(funcs) do
+			LP[func](LP)
+		end
+	end
+end
+
+local function GetColor(info)
+	local t = E.db.locplus[info[#info]]
+	return t.r, t.g, t.b, t.a
+end
+
+local function ColorSetter(func)
+	return function(info, r, g, b)
+		local t = E.db.locplus[info[#info]]
+		t.r, t.g, t.b = r, g, b
+		LP[func](LP)
+	end
+end
+
+local function TooltipDisabled() return not E.db.locplus.tt end
+local function BackdropDisabled() return not E.db.locplus.noback end
+local function AutoWidth() return E.db.locplus.lpauto end
+local function DataTextFont() return E.db.locplus.useDTfont end
+
+local function Options()
+	local title = '|cff1784d1E|cff3399d1l|cff4daed1v|cff66c3d1U|cff80d8d1I|r |cffffffffLocation Plus|r'
+
+	local LocPlus = ACH:Group(title, nil, 9000, 'tab', function(info) return E.db.locplus[info[#info]] end, Setter())
+	E.Options.args.locplus = LocPlus
+
+	LocPlus.args.title = ACH:Description(title, 1, nil, nil, nil, nil, nil, 'full')
+	LocPlus.args.title.dialogControl = 'LocPlus_Title'
+	LocPlus.args.version = ACH:Header(format('%s %s', L["Version"], LP.version or ''), 2)
+	LocPlus.args.desc = ACH:Description(L["LocationPlus adds a movable player location panel, 2 datatext panels and more"]..'\n'..LP.Title..L[" by Benik (EU-Emerald Dream)"]..'\n', 3)
+
+	-- General
+	local General = InlineGroup(L["General"], 4)
+	LocPlus.args.toptop = General
+	General.args.LoginMsg = ACH:Toggle(L["Login Message"], L["Enable/Disable the Login Message"], 1, nil, nil, 'full')
+	General.args.timer = ACH:Range(L["Update Timer"], L["Adjust coords updates (in seconds) to avoid cpu load. Bigger number = less cpu load. Requires reloadUI."], 2, { min = 0.05, max = 1, step = 0.05 }, nil, nil, function(info, value) E.db.locplus[info[#info]] = value E:StaticPopup_Show('PRIVATE_RL') end)
+	General.args.zonetext = ACH:Toggle(L["Hide Blizzard Zone Text"], nil, 3, nil, nil, nil, nil, Setter('ToggleBlizZoneText'))
+
+	-- Show
+	local Show = ACH:Group(L["Show"], nil, 5)
+	LocPlus.args.general = Show
+	Show.args.both = ACH:Toggle(L["Zone and Subzone"], L["Displays the main zone and the subzone in the location panel"], 1, nil, nil, 'full')
+	Show.args.hidecoords = ACH:Toggle(L["Hide Coords"], L["Show/Hide the coord frames"], 2, nil, nil, nil, nil, Setter('HideCoords'))
+	Show.args.hidecoordsInInstance = ACH:Toggle(L["Hide Coords in Instance"], nil, 3, nil, nil, nil, nil, Setter('HideCoords'), function() return E.db.locplus.hidecoords end)
+	Show.args.dig = ACH:Toggle(L["Detailed Coords"], L["Adds 2 digits in the coords"], 4, nil, nil, nil, nil, Setter('CoordsDigit'))
+	Show.args.displayOther = ACH:Select(OTHER, L["Show additional info in the Location Panel."], 5, displayOtherValues)
+	Show.args.showicon = ACH:Toggle(EMBLEM_SYMBOL, nil, 6, nil, nil, nil, nil, nil, function() return E.db.locplus.displayOther == 'NONE' end)
+	Show.args.spacer = ACH:Header(nil, 7)
+
+	local Visibility = InlineGroup(L["Visibility"], 20)
+	Show.args.visibilityGroup = Visibility
+	Visibility.args.combat = ACH:Toggle(L["Combat Hide"], L["Show/Hide all panels when in combat"], 1)
+	Visibility.args.mouseover = ACH:Toggle(L["Mouse Over"], L["The frame is not shown unless you mouse over the frame."], 2, nil, nil, nil, nil, Setter('MouseOver'))
+	Visibility.args.malpha = ACH:Range(L["Alpha"], L["Change the alpha level of the frame."], 3, { min = 0, max = 1, step = 0.1 }, nil, nil, Setter('MouseOver'), function() return not E.db.locplus.mouseover end)
+	Visibility.args.visibility = ACH:Input(L["Visibility State"], L["This works like a macro, you can run different situations to get the panel to show/hide differently.\n Example: '[combat] show;hide'"], 10, true, 'full', nil, function(_, value) E.db.locplus.visibility = value and gsub(value, '[\n\r]', '') LP:UpdateVisibility() end)
+
+	-- Tooltip
+	local Tooltip = ACH:Group(L["Tooltip"], nil, 6)
+	LocPlus.args.gen_tt = Tooltip
+
+	local TooltipGeneral = InlineGroup(L["Tooltip"], 1)
+	Tooltip.args.tt_grp = TooltipGeneral
+	TooltipGeneral.args.tt = ACH:Toggle(L["Show/Hide tooltip"], nil, 1)
+	TooltipGeneral.args.ttcombathide = ACH:Toggle(L["Combat Hide"], L["Hide tooltip while in combat."], 2, nil, nil, nil, nil, nil, TooltipDisabled)
+	TooltipGeneral.args.tthint = ACH:Toggle(L["Show Hints"], L["Enable/Disable hints on Tooltip."], 3, nil, nil, nil, nil, nil, TooltipDisabled)
+
+	local TooltipShow = InlineGroup(L["Show"], 2, nil, nil, TooltipDisabled)
+	Tooltip.args.tt_options = TooltipShow
+	TooltipShow.args.ttst = ACH:Toggle(STATUS, L["Enable/Disable status on Tooltip."], 1, nil, nil, 'full')
+	TooltipShow.args.ttlvl = ACH:Toggle(LEVEL_RANGE, L["Enable/Disable level range on Tooltip."], 2)
+	TooltipShow.args.fish = ACH:Toggle(L["Area Fishing level"], L["Enable/Disable fishing level on the area."], 3)
+	TooltipShow.args.spacer2 = ACH:Spacer(4, 'full')
+	TooltipShow.args.ttreczones = ACH:Toggle(L["Recommended Zones"], L["Enable/Disable recommended zones on Tooltip."], 5, nil, nil, 'full')
+	TooltipShow.args.ttinst = ACH:Toggle(L["Zone Dungeons"], L["Enable/Disable dungeons in the zone, on Tooltip."], 6)
+	TooltipShow.args.ttrecinst = ACH:Toggle(L["Recommended Dungeons"], L["Enable/Disable recommended dungeons on Tooltip."], 7)
+	TooltipShow.args.ttcoords = ACH:Toggle(L["with Entrance Coords"], L["Enable/Disable the coords for area dungeons and recommended dungeon entrances, on Tooltip."], 8)
+	TooltipShow.args.spacer3 = ACH:Spacer(9, 'full')
+	TooltipShow.args.curr = ACH:Toggle(CURRENCY, L["Enable/Disable the currencies, on Tooltip."], 10, nil, nil, 'full')
+	TooltipShow.args.prof = ACH:Toggle(TRADE_SKILLS, L["Enable/Disable the professions, on Tooltip."], 11)
+	TooltipShow.args.profcap = ACH:Toggle(L["Hide capped"], L["Hides a profession when the player reaches its highest level."], 12, nil, nil, nil, nil, nil, function() return TooltipDisabled() or not E.db.locplus.prof end)
+
+	local TooltipFilters = InlineGroup(FILTERS, 3, nil, nil, TooltipDisabled)
+	Tooltip.args.tt_filters = TooltipFilters
+	TooltipFilters.args.tthideraid = ACH:Toggle(L["Hide Raid"], L["Show/Hide raids on recommended dungeons."], 1)
+	TooltipFilters.args.tthidepvp = ACH:Toggle(L["Hide PvP"], L["Show/Hide PvP zones, Arenas and BGs on recommended dungeons and zones."], 2)
+
+	-- Layout
+	local Layout = ACH:Group(L["Layout"], nil, 7, 'tab')
+	LocPlus.args.layout = Layout
+
+	local LayoutGeneral = InlineGroup(L["Layout"], 1)
+	Layout.args.lp_lo = LayoutGeneral
+	LayoutGeneral.args.shadow = ACH:Toggle(L["Shadows"], L["Enable/Disable layout with shadows."], 1, nil, nil, nil, nil, Setter('ShadowPanels'), BackdropDisabled)
+	LayoutGeneral.args.trans = ACH:Toggle(L["Transparent"], L["Enable/Disable transparent layout."], 2, nil, nil, nil, nil, Setter('UpdateTemplate'), BackdropDisabled)
+	LayoutGeneral.args.noback = ACH:Toggle(L["Backdrop"], L["Hides all panels background so you can place them on ElvUI's top or bottom panel."], 3, nil, nil, nil, nil, Setter('UpdateTemplate', 'ShadowPanels'))
+
+	local LocPanel = ACH:Group(L["Location Panel"], nil, 2)
+	Layout.args.locpanel = LocPanel
+	LocPanel.args.ht = ACH:Toggle(L["Larger Location Panel"], L["Adds 6 pixels at the Main Location Panel height."], 1, nil, nil, nil, nil, Setter('ResizePanels'), BackdropDisabled)
+	LocPanel.args.frameStrata = ACH:Select(L["Frame Strata"], nil, 2, strataValues, nil, nil, nil, Setter('StrataAndLevel'))
+	LocPanel.args.frameLevel = ACH:Range(L["Frame Level"], nil, 3, { min = 2, max = 128, step = 1 }, nil, nil, Setter('StrataAndLevel'))
+	LocPanel.args.spacer1 = ACH:Header(nil, 4)
+	LocPanel.args.lpauto = ACH:Toggle(L["Auto width"], L["Auto resized Location Panel."], 5, nil, nil, nil, nil, function(info, value) E.db.locplus[info[#info]] = value E.db.locplus.trunc = false end)
+	LocPanel.args.lpwidth = ACH:Range(L["Width"], L["Adjust the Location Panel Width."], 6, { min = 100, max = 300, step = 1 }, nil, nil, nil, AutoWidth)
+	LocPanel.args.trunc = ACH:Toggle(L["Truncate text"], L["Truncates the text rather than auto enlarge the location panel when the text is bigger than the panel."], 7, nil, nil, nil, nil, nil, AutoWidth)
+	LocPanel.args.spacer2 = ACH:Header(nil, 8)
+	LocPanel.args.customColor = ACH:Select(COLOR, nil, 9, { L["Auto Colorize"], CLASS_COLORS, CUSTOM }, nil, nil, nil, Setter('UpdateTextColor'))
+	LocPanel.args.userColor = ACH:Color(COLOR_PICKER, nil, 10, nil, nil, GetColor, ColorSetter('UpdateTextColor'), function() return E.db.locplus.customColor ~= 3 end)
+
+	local Coords = ACH:Group(L["Coordinates"], nil, 3)
+	Layout.args.coords = Coords
+	Coords.args.customCoordsColor = ACH:Select(COLOR, nil, 1, { L["Use Custom Location Color"], CLASS_COLORS, CUSTOM }, nil, nil, nil, Setter('CoordsColor'))
+	Coords.args.userCoordsColor = ACH:Color(COLOR_PICKER, nil, 2, nil, nil, GetColor, ColorSetter('CoordsColor'), function() return E.db.locplus.customCoordsColor ~= 3 end)
+	Coords.args.dig = ACH:Toggle(L["Detailed Coords"], L["Adds 2 digits in the coords"], 3, nil, nil, nil, nil, Setter('CoordsDigit'))
+
+	local Size = ACH:Group(L["Size"], nil, 4, nil, nil, Setter('ResizePanels'))
+	Layout.args.panels = Size
+	Size.args.dtwidth = ACH:Range(L["DataTexts Width"], L["Adjust the DataTexts Width."], 1, { min = 70, max = 200, step = 1 })
+	Size.args.dtheight = ACH:Range(L["All Panels Height"], L["Adjust All Panels Height."], 2, { min = 10, max = 32, step = 1 })
+
+	local Spacing = ACH:Group(L["Spacing"], nil, 5, nil, nil, Setter('UpdateSpacing'))
+	Layout.args.spacingGroup = Spacing
+	Spacing.args.spacingAuto = ACH:Toggle(L["Auto"], nil, 1)
+	Spacing.args.spacingManual = ACH:Range(L["Manual"], nil, 2, { min = 0, max = 200, step = 1 }, nil, nil, nil, function() return E.db.locplus.spacingAuto end)
+
+	local Fonts = ACH:Group(L["Fonts"], nil, 6, nil, nil, Setter('ChangeFont', 'ChangeDTFont'))
+	Layout.args.font = Fonts
+	Fonts.args.useDTfont = ACH:Toggle(L["Use DataTexts font"], nil, 1, nil, nil, 'full')
+	Fonts.args.lpfont = ACH:SharedMediaFont(L["Font"], L["Choose font for the Location and Coords panels."], 2, nil, nil, nil, DataTextFont)
+	Fonts.args.lpfontsize = ACH:Range(L["Font Size"], L["Set the font size."], 3, { min = 6, max = 22, step = 1 }, nil, nil, nil, DataTextFont)
+	Fonts.args.lpfontflags = ACH:FontFlags(L["Font Outline"], nil, 4, nil, nil, nil, DataTextFont)
 end
 tinsert(LP.Config, Options)
