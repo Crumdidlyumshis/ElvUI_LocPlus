@@ -14,7 +14,7 @@ Some WOTLK data is unconfirmed / incomplete
 ]]
 
 local MAJOR_VERSION = "LibTourist-3.0"
-local MINOR_VERSION = 90000 + tonumber(("$Revision: 98 $"):match("(%d+)"))
+local MINOR_VERSION = 90000 + tonumber(("$Revision: 99 $"):match("(%d+)"))
 
 if not LibStub then error(MAJOR_VERSION .. " requires LibStub") end
 if not LibStub("LibBabble-Zone-3.0") then error(MAJOR_VERSION .. " requires LibBabble-Zone-3.0.") end
@@ -103,7 +103,8 @@ local entrancePortals_x = {}
 local entrancePortals_y = {}
 
 local function PLAYER_LEVEL_UP(self, level)
-	playerLevel = level or UnitLevel("player")
+	-- PLAYER_ENTERING_WORLD can pass booleans (e.g. with ClassicAPI loaded)
+	playerLevel = type(level) == "number" and level or UnitLevel("player")
 	for k in pairs(recZones) do
 		recZones[k] = nil
 	end
@@ -139,7 +140,7 @@ end
 
 -- minimum fishing skill to fish these zones
 function Tourist:GetFishingLevel(zone)
-	zone = GetRealZoneText() or UNKNOWN
+	zone = zone or GetRealZoneText() or UNKNOWN
 	return fishing_low[zone], fishing_high[zone]
 
 end

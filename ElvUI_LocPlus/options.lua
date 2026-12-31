@@ -4,6 +4,7 @@ local DT = E:GetModule('DataTexts')
 
 local format, tinsert = string.format, table.insert
 local OTHER, LEVEL_RANGE, EMBLEM_SYMBOL, STATUS, CURRENCY, TRADE_SKILLS, FILTERS = OTHER, LEVEL_RANGE, EMBLEM_SYMBOL, STATUS, CURRENCY, TRADE_SKILLS, FILTERS
+local PROFESSIONS_FISHING = GetSpellInfo(7620)
 local COLOR, CLASS_COLORS, CUSTOM, COLOR_PICKER = COLOR, CLASS_COLORS, CUSTOM, COLOR_PICKER
 
 -- GLOBALS: AceGUIWidgetLSMlists
@@ -36,8 +37,8 @@ P['locplus'] = {
 		['prof'] = true,
 		['profcap'] = false,
 	-- Filters
-		['tthideraid'] = false,
-		['tthidepvp'] = false,
+		['tthideraid'] = true,
+		['tthidepvp'] = true,
 	-- Layout
 		['dtshow'] = true,
 		['shadow'] = false,
@@ -74,36 +75,63 @@ P['locplus'] = {
 		[1] = 'Primary Stat',
 	}
 
-local FISH_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\fish.tga:24:24|t"
-local LEVEL_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\levelup.tga:24:24|t"
+local FISH_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\fish.tga:14:14|t"
+local LEVEL_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\levelup.tga:14:14|t"
 
 local displayOtherValues = {
 	['NONE'] = L['None'],
 	['RLEVEL'] = LEVEL_ICON.." "..LEVEL_RANGE,
-	['PFISH'] = FISH_ICON.." "..L['Fishing'],
+	['PFISH'] = FISH_ICON.." "..PROFESSIONS_FISHING,
 }
 
+do -- the title on top, a label with big centered text
+	local AceGUI = E.Libs.AceGUI
+	local font = CreateFont("ElvUI_LocPlusTitleFont")
+
+	AceGUI:RegisterWidgetType("LocPlus_Title", function()
+		local widget = AceGUI.WidgetRegistry.Label()
+		widget.type = "LocPlus_Title"
+
+		local OnAcquire, SetFontObject = widget.OnAcquire, widget.SetFontObject
+		widget.OnAcquire = function(self)
+			E:SetFont(font, E.media.normFont, 40, "SHADOW")
+
+			OnAcquire(self)
+			self:SetJustifyH("CENTER")
+		end
+		widget.SetFontObject = function(self)
+			SetFontObject(self, font)
+		end
+
+		return widget
+	end, 1)
+end
+
 local function Options()
+	local title = "|cff1784d1E|cff3399d1l|cff4daed1v|cff66c3d1U|cff80d8d1I|r |cffffffffLocation Plus|r"
+
 	E.Options.args.locplus = {
 		order = 9000,
 		type = 'group',
-		name = LP.Title,
+		name = title,
 		childGroups = "tab",
 		args = {
-			name = {
+			title = {
 				order = 1,
+				type = "description",
+				name = title,
+				width = "full",
+				dialogControl = "LocPlus_Title",
+			},
+			version = {
+				order = 2,
 				type = "header",
-				name = LP.Title..format("v|cffffa500%s|r",LP.version)..L[" by Benik (EU-Emerald Dream)"],
+				name = format("%s %s", L["Version"], LP.version or ""),
 			},
 			desc = {
-				order = 2,
-				type = "description",
-				name = L["LocationPlus adds a movable player location panel, 2 datatext panels and more"],
-			},
-			spacer1 = {
 				order = 3,
 				type = "description",
-				name = "",
+				name = L["LocationPlus adds a movable player location panel, 2 datatext panels and more"].."\n"..LP.Title..L[" by Benik (EU-Emerald Dream)"].."\n",
 			},
 			toptop = {
 				order = 4,
@@ -320,7 +348,7 @@ local function Options()
 								name = L["Zone Dungeons"],
 								desc = L["Enable/Disable dungeons in the zone, on Tooltip."],
 								type = 'toggle',
-								disabled = function() return not E.db.locplus.tt or E.Classic end,
+								disabled = function() return not E.db.locplus.tt end,
 							},
 							ttrecinst = {
 								order = 7,
@@ -349,7 +377,6 @@ local function Options()
 								type = 'toggle',
 								width = "full",
 								disabled = function() return not E.db.locplus.tt end,
-								hidden = function() return not E.Retail end,
 							},
 							prof = {
 								order = 11,
@@ -397,6 +424,7 @@ local function Options()
 				order = 7,
 				type = "group",
 				name = L["Layout"],
+				childGroups = "tab",
 				args = {
 					lp_lo = {
 						order = 1,
@@ -419,14 +447,14 @@ local function Options()
 								desc = L["Enable/Disable transparent layout."],
 								type = 'toggle',
 								disabled = function() return not E.db.locplus.noback end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:TransparentPanels() end,
+								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:UpdateTemplate() end,
 							},
 							noback = {
 								order = 3,
 								name = L["Backdrop"],
 								desc = L["Hides all panels background so you can place them on ElvUI's top or bottom panel."],
 								type = 'toggle',
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:TransparentPanels(); LP:ShadowPanels(); end,
+								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:UpdateTemplate(); LP:ShadowPanels(); end,
 							},
 						},
 					},
@@ -434,7 +462,6 @@ local function Options()
 						order = 2,
 						type = "group",
 						name = L["Location Panel"],
-						guiInline = true,
 						get = function(info) return E.db.locplus[ info[#info] ] end,
 						set = function(info, value) E.db.locplus[ info[#info] ] = value; end,
 						args = {
@@ -444,7 +471,7 @@ local function Options()
 								desc = L["Adds 6 pixels at the Main Location Panel height."],
 								type = 'toggle',
 								disabled = function() return not E.db.locplus.noback end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:DTHeight() end,
+								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ResizePanels() end,
 							},
 							frameStrata = {
 								order = 2,
@@ -532,7 +559,6 @@ local function Options()
 						order = 3,
 						type = "group",
 						name = L["Coordinates"],
-						guiInline = true,
 						args = {
 							customCoordsColor = {
 								order = 1,
@@ -575,7 +601,6 @@ local function Options()
 						order = 4,
 						type = "group",
 						name = L["Size"],
-						guiInline = true,
 						args = {
 							dtwidth = {
 								order = 1,
@@ -584,7 +609,7 @@ local function Options()
 								desc = L["Adjust the DataTexts Width."],
 								min = 70, max = 200, step = 1,
 								get = function(info) return E.db.locplus[ info[#info] ] end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:DTWidth() end,
+								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ResizePanels() end,
 							},
 							dtheight = {
 								order = 2,
@@ -593,7 +618,7 @@ local function Options()
 								desc = L["Adjust All Panels Height."],
 								min = 10, max = 32, step = 1,
 								get = function(info) return E.db.locplus[ info[#info] ] end,
-								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:DTHeight() end,
+								set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ResizePanels() end,
 							},
 						},
 					},
@@ -601,7 +626,6 @@ local function Options()
 						order = 5,
 						type = "group",
 						name = L["Spacing"],
-						guiInline = true,
 						get = function(info) return E.db.locplus[ info[#info] ] end,
 						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:UpdateSpacing() end,
 						args = {
@@ -623,9 +647,8 @@ local function Options()
 						order = 6,
 						type = "group",
 						name = L["Fonts"],
-						guiInline = true,
 						get = function(info) return E.db.locplus[ info[#info] ] end,
-						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ChangeFont(); end,
+						set = function(info, value) E.db.locplus[ info[#info] ] = value; LP:ChangeFont() LP:ChangeDTFont() end,
 						args = {
 							useDTfont = {
 								order = 1,
