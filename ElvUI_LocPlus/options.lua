@@ -168,7 +168,7 @@ local function Options()
 	local General = InlineGroup(L["General"], 4)
 	LocPlus.args.toptop = General
 	General.args.LoginMsg = ACH:Toggle(L["Login Message"], L["Enable/Disable the Login Message"], 1, nil, nil, 'full')
-	General.args.timer = ACH:Range(L["Update Timer"], L["Adjust coords updates (in seconds) to avoid cpu load. Bigger number = less cpu load. Requires reloadUI."], 2, { min = 0.05, max = 1, step = 0.05 }, nil, nil, function(info, value) E.db.locplus[info[#info]] = value E:StaticPopup_Show('PRIVATE_RL') end)
+	General.args.timer = ACH:Range(L["Update Timer"], L["Adjust coords updates (in seconds) to avoid cpu load. Bigger number = less cpu load. Requires reloadUI."], 2, { min = 0.05, max = 1, step = 0.05 }, nil, nil, function(info, value) E.db.locplus[info[#info]] = value E.ShowPopup = true end)
 	General.args.zonetext = ACH:Toggle(L["Hide Blizzard Zone Text"], nil, 3, nil, nil, nil, nil, Setter('ToggleBlizZoneText'))
 
 	-- Show
