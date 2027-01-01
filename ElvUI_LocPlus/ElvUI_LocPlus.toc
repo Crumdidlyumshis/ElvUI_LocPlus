@@ -1,6 +1,6 @@
 ﻿## Interface: 30300
 ## Author: Benik
-## Version: 3.02
+## Version: 3.03
 ## Title: |cff1784d1E|cff3399d1l|cff4daed1v|cff66c3d1U|cff80d8d1I|r |cffffffffLocation Plus|r
 ## Notes: a plugin for ElvUI, that adds location, coords, 2 Datatexts and a tooltip full of info.
 ## RequiredDeps: ElvUI
