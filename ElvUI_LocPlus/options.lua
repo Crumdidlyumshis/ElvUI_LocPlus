@@ -15,12 +15,12 @@ P['locplus'] = {
 		['combat'] = false,
 		['timer'] = 0.5,
 		['dig'] = true,
-		['displayOther'] = "RLEVEL",
+		['displayOther'] = 'RLEVEL',
 		['showicon'] = true,
 		['hidecoords'] = false,
 		['hidecoordsInInstance'] = true,
 		['zonetext'] = true,
-		['visibility'] = "",
+		['visibility'] = '',
 	-- Tooltip
 		['tt'] = true,
 		['ttcombathide'] = true,
@@ -44,7 +44,7 @@ P['locplus'] = {
 		['trans'] = true,
 		['noback'] = true,
 		['ht'] = false,
-		['frameStrata'] = "LOW",
+		['frameStrata'] = 'LOW',
 		['frameLevel'] = 2,
 		['lpwidth'] = 200,
 		['dtwidth'] = 100,
@@ -62,7 +62,7 @@ P['locplus'] = {
 	-- Fonts
 		['lpfont'] = E.db.general.font,
 		['lpfontsize'] = 12,
-		['lpfontflags'] = "NONE",
+		['lpfontflags'] = 'NONE',
 		['useDTfont'] = true,
 	-- Init
 		['LoginMsg'] = true,
@@ -74,29 +74,29 @@ P['locplus'] = {
 		[1] = 'Primary Stat',
 	}
 
-local FISH_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\fish.tga:14:14|t"
-local LEVEL_ICON = "|TInterface\\AddOns\\ElvUI_LocPlus\\media\\levelup.tga:14:14|t"
+local FISH_ICON = '|TInterface\\AddOns\\ElvUI_LocPlus\\media\\fish.tga:14:14|t'
+local LEVEL_ICON = '|TInterface\\AddOns\\ElvUI_LocPlus\\media\\levelup.tga:14:14|t'
 
 local displayOtherValues = {
-	['NONE'] = L['None'],
-	['RLEVEL'] = LEVEL_ICON.." "..LEVEL_RANGE,
-	['PFISH'] = FISH_ICON.." "..PROFESSIONS_FISHING,
+	['NONE'] = L["None"],
+	['RLEVEL'] = LEVEL_ICON..' '..LEVEL_RANGE,
+	['PFISH'] = FISH_ICON..' '..PROFESSIONS_FISHING,
 }
 
 do -- the title on top, a label with big centered text
 	local AceGUI = E.Libs.AceGUI
-	local font = CreateFont("ElvUI_LocPlusTitleFont")
+	local font = CreateFont('ElvUI_LocPlusTitleFont')
 
-	AceGUI:RegisterWidgetType("LocPlus_Title", function()
+	AceGUI:RegisterWidgetType('LocPlus_Title', function()
 		local widget = AceGUI.WidgetRegistry.Label()
-		widget.type = "LocPlus_Title"
+		widget.type = 'LocPlus_Title'
 
 		local OnAcquire, SetFontObject = widget.OnAcquire, widget.SetFontObject
 		widget.OnAcquire = function(self)
-			E:SetFont(font, E.media.normFont, 40, "SHADOW")
+			E:SetFont(font, E.media.normFont, 40, 'SHADOW')
 
 			OnAcquire(self)
-			self:SetJustifyH("CENTER")
+			self:SetJustifyH('CENTER')
 		end
 		widget.SetFontObject = function(self)
 			SetFontObject(self, font)
