@@ -1,8 +1,8 @@
 local E, L, V, P, G = unpack(ElvUI)
 local LP = E:NewModule('LocationPlus', 'AceTimer-3.0', 'AceEvent-3.0')
 local DT = E:GetModule('DataTexts')
-local LSM = LibStub("LibSharedMedia-3.0")
-local EP = LibStub("LibElvUIPlugin-1.0")
+local LSM = LibStub('LibSharedMedia-3.0')
+local EP = LibStub('LibElvUIPlugin-1.0')
 local addon, ns = ...
 
 local _G = _G
@@ -34,7 +34,7 @@ local ZoneTextFrame = _G.ZoneTextFrame
 local UNKNOWN = UNKNOWN
 
 LP.Title = format('|cffffa500%s|r|cffffffff%s|r ', 'Location', 'Plus')
-LP.version = GetAddOnMetadata("ElvUI_LocPlus", "Version")
+LP.version = GetAddOnMetadata('ElvUI_LocPlus', 'Version')
 LP.Config = {}
 LP.Panels = {}
 
@@ -52,16 +52,16 @@ end
 local function InjectDatatextOptions()
 	local options = E.Options.args.datatexts.args.panels.args
 
-	options.LocPlusLeftDT.name = L['LocationPlus Left Panel']
+	options.LocPlusLeftDT.name = L["LocationPlus Left Panel"]
 	options.LocPlusLeftDT.order = 1101
 
-	options.LocPlusRightDT.name = L['LocationPlus Right Panel']
+	options.LocPlusRightDT.name = L["LocationPlus Right Panel"]
 	options.LocPlusRightDT.order = 1102
 end
 
 -- Coords Creation
 local function CreateCoords()
-	local x, y = GetPlayerMapPosition("player")
+	local x, y = GetPlayerMapPosition('player')
 	local dig
 
 	if E.db.locplus.dig then
@@ -79,9 +79,9 @@ end
 -- mouse over the location panel
 local function LocPanel_OnEnter(self)
 	local db = E.db.locplus
-	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
+	GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM', 0, -4)
 	GameTooltip:ClearAllPoints()
-	GameTooltip:SetPoint("BOTTOM", self, "BOTTOM", 0, 0)
+	GameTooltip:SetPoint('BOTTOM', self, 'BOTTOM', 0, 0)
 
 	if InCombatLockdown() and db.ttcombathide then
 		GameTooltip:Hide()
@@ -114,17 +114,17 @@ local function LocPanel_OnClick(_, btn)
 
 	local zoneText = GetRealZoneText() or UNKNOWN
 
-	if btn == "LeftButton" then
+	if btn == 'LeftButton' then
 		if IsShiftKeyDown() then
 			local edit_box = ChatEdit_ChooseBoxForSend()
 			local x, y = CreateCoords()
 			local message
-			local coords = x..", "..y
+			local coords = x..', '..y
 
 			if zoneText ~= GetSubZoneText() then
-				message = format("%s: %s (%s)", zoneText, GetSubZoneText(), coords)
+				message = format('%s: %s (%s)', zoneText, GetSubZoneText(), coords)
 			else
-				message = format("%s (%s)", zoneText, coords)
+				message = format('%s (%s)', zoneText, coords)
 			end
 
 			ChatEdit_ActivateChat(edit_box)
@@ -139,8 +139,8 @@ local function LocPanel_OnClick(_, btn)
 		end
 	end
 
-	if btn == "RightButton" then
-		E:ToggleOptions() LibStub("AceConfigDialog-3.0-ElvUI"):SelectGroup("ElvUI", "locplus")
+	if btn == 'RightButton' then
+		E:ToggleOptions() LibStub('AceConfigDialog-3.0-ElvUI'):SelectGroup('ElvUI', 'locplus')
 	end
 end
 
@@ -161,19 +161,19 @@ function LP:CreateLocationPanel()
 	locPanel:SetScript('OnMouseUp', LocPanel_OnClick)
 
 	-- Location Text
-	locPanel.Text = locPanel:CreateFontString(nil, "OVERLAY")
-	locPanel.Text:Point("CENTER", 0, 0)
+	locPanel.Text = locPanel:CreateFontString(nil, 'OVERLAY')
+	locPanel.Text:Point('CENTER', 0, 0)
 	locPanel.Text:SetAllPoints()
-	locPanel.Text:SetJustifyH("CENTER")
-	locPanel.Text:SetJustifyV("MIDDLE")
+	locPanel.Text:SetJustifyH('CENTER')
+	locPanel.Text:SetJustifyV('MIDDLE')
 
 	-- Hide in combat
-	locPanel:SetScript("OnEvent", function(self, event)
+	locPanel:SetScript('OnEvent', function(self, event)
 		if db.combat then
-			if event == "PLAYER_REGEN_DISABLED" then
+			if event == 'PLAYER_REGEN_DISABLED' then
 				UIFrameFadeOut(self, 0.2, self:GetAlpha(), 0)
 				self.fadeInfo.finishedFunc = function() self:Hide() end
-			elseif event == "PLAYER_REGEN_ENABLED" then
+			elseif event == 'PLAYER_REGEN_ENABLED' then
 				if db.mouseover then
 					UIFrameFadeIn(self, 0.2, self:GetAlpha(), db.malpha)
 				else
@@ -184,14 +184,14 @@ function LP:CreateLocationPanel()
 		end
 	end)
 
-	locPanel:RegisterEvent("PLAYER_REGEN_DISABLED")
-	locPanel:RegisterEvent("PLAYER_REGEN_ENABLED")
+	locPanel:RegisterEvent('PLAYER_REGEN_DISABLED')
+	locPanel:RegisterEvent('PLAYER_REGEN_ENABLED')
 
 	-- Mover
-	E:CreateMover(locPanel, "LocationMover", L["LocationPlus "], nil, nil, nil, nil, nil, 'locplus')
+	E:CreateMover(locPanel, 'LocationMover', L["LocationPlus "], nil, nil, nil, nil, nil, 'locplus')
 
 	self.locPanel = locPanel
-	LP["Panels"][locPanel] = true
+	LP['Panels'][locPanel] = true
 end
 
 -- Coord panels
@@ -200,32 +200,32 @@ function LP:CreateCoordPanels()
 	local locPanel = self.locPanel
 
 	-- X Coord panel
-	local coordsX = CreateFrame('Frame', "XCoordsPanel", locPanel)
+	local coordsX = CreateFrame('Frame', 'XCoordsPanel', locPanel)
 	coordsX:SetTemplate('Default')
 	coordsX:Width(COORDS_WIDTH)
 	coordsX:Height(db.dtheight)
 	coordsX:SetFrameStrata('LOW')
-	coordsX.Text = coordsX:CreateFontString(nil, "OVERLAY")
+	coordsX.Text = coordsX:CreateFontString(nil, 'OVERLAY')
 	coordsX.Text:SetAllPoints()
-	coordsX.Text:SetJustifyH("CENTER")
-	coordsX.Text:SetJustifyV("MIDDLE")
+	coordsX.Text:SetJustifyH('CENTER')
+	coordsX.Text:SetJustifyV('MIDDLE')
 
 	self.coordsX = coordsX
-	LP["Panels"][coordsX] = true
+	LP['Panels'][coordsX] = true
 
 	-- Y Coord panel
-	local coordsY = CreateFrame('Frame', "YCoordsPanel", locPanel)
+	local coordsY = CreateFrame('Frame', 'YCoordsPanel', locPanel)
 	coordsY:SetTemplate('Default')
 	coordsY:Width(COORDS_WIDTH)
 	coordsY:Height(db.dtheight)
 	coordsY:SetFrameStrata('LOW')
-	coordsY.Text = coordsY:CreateFontString(nil, "OVERLAY")
+	coordsY.Text = coordsY:CreateFontString(nil, 'OVERLAY')
 	coordsY.Text:SetAllPoints()
-	coordsY.Text:SetJustifyH("CENTER")
-	coordsY.Text:SetJustifyV("MIDDLE")
+	coordsY.Text:SetJustifyH('CENTER')
+	coordsY.Text:SetJustifyV('MIDDLE')
 
 	self.coordsY = coordsY
-	LP["Panels"][coordsY] = true
+	LP['Panels'][coordsY] = true
 
 	LP:CoordsColor()
 end
@@ -245,7 +245,7 @@ function LP:CreateDatatextPanels()
 
 	DT:RegisterPanel(leftDT, 1, 'ANCHOR_BOTTOM', 0, -4)
 	self.leftDT = leftDT
-	LP["Panels"][leftDT] = true
+	LP['Panels'][leftDT] = true
 
 	-- Right coords Datatext panel
 	local rightDT = CreateFrame('Frame', 'LocPlusRightDT', E.UIParent)
@@ -257,7 +257,7 @@ function LP:CreateDatatextPanels()
 
 	DT:RegisterPanel(rightDT, 1, 'ANCHOR_BOTTOM', 0, -4)
 	self.rightDT = rightDT
-	LP["Panels"][rightDT] = true
+	LP['Panels'][rightDT] = true
 end
 
 -- mouse over option
@@ -419,25 +419,25 @@ end
 
 function LP:PLAYER_REGEN_ENABLED()
 	self:UpdateLocation()
-	self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+	self:UnregisterEvent('PLAYER_REGEN_ENABLED')
 end
 
 function LP:UpdateLocation()
-	if InCombatLockdown() or (UnitAffectingCombat("player") or UnitAffectingCombat("pet")) then
-		self:RegisterEvent("PLAYER_REGEN_ENABLED")
+	if InCombatLockdown() or (UnitAffectingCombat('player') or UnitAffectingCombat('pet')) then
+		self:RegisterEvent('PLAYER_REGEN_ENABLED')
 		return
 	end
 
 	local db = E.db.locplus
-	local subZoneText = GetMinimapZoneText() or ""
+	local subZoneText = GetMinimapZoneText() or ''
 	local zoneText = GetRealZoneText() or UNKNOWN
 	local displayLine
 	local locPanel = self.locPanel
 
 	-- zone and subzone
 	if db.both then
-		if (subZoneText ~= "") and (subZoneText ~= zoneText) then
-			displayLine = zoneText .. ": " .. subZoneText
+		if (subZoneText ~= '') and (subZoneText ~= zoneText) then
+			displayLine = zoneText .. ': ' .. subZoneText
 		else
 			displayLine = subZoneText
 		end
@@ -447,13 +447,13 @@ function LP:UpdateLocation()
 
 	-- Show Other (Level, Fishing)
 	if db.displayOther == 'RLEVEL' then
-		local displaylvl = LP:GetLevelRange(zoneText) or ""
-		if displaylvl ~= "" then
+		local displaylvl = LP:GetLevelRange(zoneText) or ''
+		if displaylvl ~= '' then
 			displayLine = displayLine..displaylvl
 		end
 	elseif db.displayOther == 'PFISH' then
-		local displayfish = LP:GetFishingLevel(false) or ""
-		if displayfish ~= "" then
+		local displayfish = LP:GetFishingLevel(false) or ''
+		if displayfish ~= '' then
 			displayLine = displayLine..displayfish
 		end
 	else
@@ -489,7 +489,7 @@ function LP:UpdateTextColor()
 	if not locPanel then return end
 	local r, g, b
 
-	if locPanel.Text ~= "" then
+	if locPanel.Text ~= '' then
 		if db.customColor == 1 then
 			r, g, b = LP:GetStatus(true)
 		elseif db.customColor == 2 then
@@ -508,18 +508,18 @@ function LP:UpdateCoords()
 	local yCoords = self.coordsY
 
 	if (x == 0 or x == nil) and (y == 0 or y == nil) then
-		xCoords.Text:SetText("-")
-		yCoords.Text:SetText("-")
+		xCoords.Text:SetText('-')
+		yCoords.Text:SetText('-')
 
 	else
 		if x < 10 then
-			xt = "0"..x
+			xt = '0'..x
 		else
 			xt = x
 		end
 
 		if y < 10 then
-			yt = "0"..y
+			yt = '0'..y
 		else
 			yt = y
 		end
@@ -565,7 +565,7 @@ function LP:UpdateVisibility()
 		visibility = visibility:gsub('[\n\r]','')
 	end
 
-	RegisterStateDriver(self.locPanel, "visibility", visibility)
+	RegisterStateDriver(self.locPanel, 'visibility', visibility)
 end
 
 -- Update changes
@@ -588,9 +588,9 @@ function LP:ToggleBlizZoneText()
 	if E.db.locplus.zonetext then
 		ZoneTextFrame:UnregisterAllEvents()
 	else
-		ZoneTextFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
-		ZoneTextFrame:RegisterEvent("ZONE_CHANGED_INDOORS")
-		ZoneTextFrame:RegisterEvent("ZONE_CHANGED")
+		ZoneTextFrame:RegisterEvent('ZONE_CHANGED_NEW_AREA')
+		ZoneTextFrame:RegisterEvent('ZONE_CHANGED_INDOORS')
+		ZoneTextFrame:RegisterEvent('ZONE_CHANGED')
 	end
 end
 
@@ -627,10 +627,10 @@ function LP:Initialize()
 
 	LP:ScheduleRepeatingTimer('UpdateLocation', 0.5)
 
-	LP:RegisterEvent("PLAYER_ENTERING_WORLD", "UpdateCoordsColorAndVisibility")
-	LP:RegisterEvent("ZONE_CHANGED_NEW_AREA", "UpdateCoordsColorAndVisibility")
-	LP:RegisterEvent("ZONE_CHANGED_INDOORS", "UpdateTextColor")
-	LP:RegisterEvent("ZONE_CHANGED", "UpdateTextColor")
+	LP:RegisterEvent('PLAYER_ENTERING_WORLD', 'UpdateCoordsColorAndVisibility')
+	LP:RegisterEvent('ZONE_CHANGED_NEW_AREA', 'UpdateCoordsColorAndVisibility')
+	LP:RegisterEvent('ZONE_CHANGED_INDOORS', 'UpdateTextColor')
+	LP:RegisterEvent('ZONE_CHANGED', 'UpdateTextColor')
 
 	hooksecurefunc(DT, 'UpdatePanelInfo', LP.UpdateFrames)
 	hooksecurefunc(DT, 'UpdatePanelAttributes', LP.UpdateFrames)
@@ -640,7 +640,7 @@ function LP:Initialize()
 	tinsert(LP.Config, InjectDatatextOptions)
 
 	if E.db.locplus.LoginMsg then
-		print(LP.Title..format("v|cffffa500%s|r",LP.version)..L[" is loaded. Thank you for using it."])
+		print(LP.Title..format('v|cffffa500%s|r',LP.version)..L[" is loaded. Thank you for using it."])
 	end
 end
 
